@@ -2,12 +2,11 @@
 
 # 🎫 Concert Ticket Registration
 
-**A small Laravel and Vue app for buying concert tickets, built to test transactional email with Purelymail.**
+**A small Laravel app for booking concert tickets with Supabase for accounts, data, and live seat counts, and Purelymail for confirmation emails.**
 
 ![Laravel](https://img.shields.io/badge/laravel-%23FF2D20.svg?style=flat&logo=laravel&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat&logo=supabase&logoColor=white)
 ![Vue.js](https://img.shields.io/badge/vuejs-%2335495e.svg?style=flat&logo=vuedotjs&logoColor=%234FC08D)
-![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=flat&logo=typescript&logoColor=white)
-![Inertia.js](https://img.shields.io/badge/Inertia.js-9553E9?style=flat&logo=inertia&logoColor=white)
 ![TailwindCSS](https://img.shields.io/badge/tailwindcss-%2338B2AC.svg?style=flat&logo=tailwind-css&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/github%20actions-%232671E5.svg?style=flat&logo=githubactions&logoColor=white)
 
@@ -17,32 +16,38 @@
 
 ## Overview
 
-Visitors pick a seat type and quantity for a demo concert, *Bruno Mars Live in Surabaya*, and receive a confirmation email right after booking. The project's main purpose was to try sending real email through [Purelymail](https://purelymail.com/) SMTP from a Laravel app, with automated tests and deployment around it.
+Visitors sign up, pick a seat type and quantity for a demo concert, *Bruno Mars Live in Surabaya*, and receive a confirmation email with a booking code. The remaining ticket count updates live for everyone viewing the page. The project's main purpose was to try sending real email through [Purelymail](https://purelymail.com/) SMTP from a Laravel app, with Supabase as the backend and automated tests and deployment around it.
 
 ## Features
 
-- **Ticket form without login**: name, email, phone, notes, seat type, and quantity
+- **Accounts with Supabase Auth**: sign up with email confirmation (custom email template), log in, and log out. Laravel keeps no user passwords
+- **Booking**: phone number, seat type, and quantity; booking requires login
 - **Seat types**: Regular (Rp1,000,000), Premium (Rp2,000,000), VIP (Rp3,000,000), and Diamond (Rp4,000,000); the total is price × quantity
-- **No overselling**: the concert row is locked inside a database transaction before the stock is reduced
+- **No overselling**: a `book_tickets` database function locks the concert row, checks the stock, and creates the booking with an 8-character confirmation code in one transaction
+- **My Tickets**: each user sees only their own bookings, enforced by row-level security
+- **Live ticket count**: Laravel subscribes to Supabase Realtime and forwards changes to the browser with Server-Sent Events
 - **Confirmation email** sent through Purelymail SMTP
-- **Accounts** from the Laravel Vue starter kit (Fortify): register, log in, email verification, password reset, two-factor authentication, and profile, security, and appearance settings
-- **Feature tests** for booking, the demo concert, email content, sold-out handling, and required fields
+- **Feature tests** with a faked Supabase for auth, booking, page navigation, and realtime
 - **CI/CD**: every push to `main` runs the tests and builds the assets on GitHub Actions, then deploys to the server over SSH
 
 ## Tech Stack
 
 | | |
 | --- | --- |
-| Backend | Laravel 13 (PHP 8.3+), Laravel Fortify |
-| Frontend | Vue 3, TypeScript, Inertia.js, Tailwind CSS 4, Reka UI |
-| Build | Vite and Vite+ |
+| Backend | Laravel 13 (PHP 8.3+), Supabase REST and Auth APIs |
+| Database | Supabase PostgreSQL with row-level security and a booking function |
+| Frontend | Blade pages, Vue 3 and Inertia.js for login and sign-up, Tailwind CSS 4 |
+| Realtime | Supabase Realtime, Server-Sent Events |
 | Email | Purelymail SMTP |
-| Database | SQLite by default |
 | CI/CD | GitHub Actions (tests, build, SCP and SSH deploy) |
 
 ## Getting Started
 
-Requires PHP 8.3+, Composer, and Node.js.
+Requires PHP 8.3+, Composer, Node.js, and a Supabase project.
+
+**1. Set up Supabase.** In the SQL Editor, run `supabase/schema.sql`. It creates the `concerts` and `ticket_purchases` tables, their security policies, the `book_tickets` function, and the demo concert, and turns on realtime for `concerts`. Optionally paste `supabase/email-templates/confirm-signup.html` into **Authentication → Emails → Confirm signup**.
+
+**2. Install and configure:**
 
 ```bash
 git clone https://github.com/WesleyGoey/PendaftaranTicketKonser.git
@@ -51,18 +56,20 @@ composer install
 npm install
 cp .env.example .env
 php artisan key:generate
-php artisan migrate --seed
 ```
 
-To send real emails, fill in your Purelymail mailbox in `.env`:
+In `.env`, add your Supabase project and, to send real emails, your Purelymail mailbox:
 
 ```env
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_KEY=<publishable or anon key, not the secret key>
+
 MAIL_USERNAME=you@your-domain.com
 MAIL_PASSWORD=your-mailbox-password
 MAIL_FROM_ADDRESS="you@your-domain.com"
 ```
 
-Then build the front end and start the server:
+**3. Run:**
 
 ```bash
 npm run build
@@ -75,12 +82,15 @@ Open `http://localhost:8000`. Run the tests with `php artisan test`.
 
 ```text
 app/Http/Controllers/
-├── ConcertController.php       # Concert list and detail
-└── RegistrationController.php  # Booking, stock lock, confirmation email
-app/Mail/RegistrationEmail.php  # Confirmation email
-app/Models/                     # Concert, TicketPurchase, User
-resources/js/pages/             # Vue pages (concerts, auth, settings)
-resources/views/                # Blade pages (home, concerts, email)
-tests/Feature/                  # Booking tests
+├── AuthController.php          # Sign up, log in, log out through Supabase Auth
+├── ConcertController.php       # Home and concert pages
+├── RegistrationController.php  # Booking, My Tickets, confirmation email
+└── EventsController.php        # Server-Sent Events stream from Supabase Realtime
+app/Services/                   # Supabase client, auth, and ticket store
+app/Auth/SupabaseGuard.php      # Laravel guard backed by Supabase sessions
+resources/views/                # Blade pages and the email template
+resources/js/                   # Vue login and sign-up pages, realtime listener
+supabase/                       # schema.sql and the sign-up email template
+tests/Feature/                  # Auth, booking, navigation, and realtime tests
 .github/workflows/deploy.yaml   # CI/CD pipeline
 ```
