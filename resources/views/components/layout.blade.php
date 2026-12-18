@@ -39,14 +39,20 @@
         </header>
 
         @if (session('success') || session('error') || session('warning'))
-            <div class="mx-auto w-full max-w-6xl px-5 lg:px-8">
-                <div role="status" class="rounded-2xl border px-5 py-4 text-sm {{ session('success') ? 'border-emerald-300/40 bg-emerald-300/10 text-emerald-100' : (session('warning') ? 'border-gold/50 bg-gold/10 text-gold-soft' : 'border-red-300/40 bg-red-300/10 text-red-100') }}">
-                    {{ session('success') ?? session('warning') ?? session('error') }}
-                    @if (session('booked'))
-                        <a href="{{ route('tickets.index') }}" class="ml-1 font-bold underline">View My Tickets</a>
-                    @endif
+            <div data-flash class="mx-auto w-full max-w-6xl px-5 lg:px-8">
+                <div role="status" class="flex items-center justify-between gap-3 rounded-2xl border py-2 pl-5 pr-2 text-sm {{ session('success') ? 'border-emerald-300/40 bg-emerald-300/10 text-emerald-100' : (session('warning') ? 'border-gold/50 bg-gold/10 text-gold-soft' : 'border-red-300/40 bg-red-300/10 text-red-100') }}">
+                    <p>
+                        {{ session('success') ?? session('warning') ?? session('error') }}
+                        @if (session('booked'))
+                            <a href="{{ route('tickets.index') }}" class="ml-1 font-bold underline">View My Tickets</a>
+                        @endif
+                    </p>
+                    <button type="button" aria-label="Close" onclick="this.closest('[data-flash]').remove()" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-xl leading-none hover:bg-white/10">&times;</button>
                 </div>
             </div>
+            <script>
+                setTimeout(() => document.querySelector('[data-flash]')?.remove(), 5000);
+            </script>
         @endif
 
         <main class="flex-1">
