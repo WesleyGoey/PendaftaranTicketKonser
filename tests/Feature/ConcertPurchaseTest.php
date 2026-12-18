@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\RegistrationEmail;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\Concerns\FakesSupabase;
 use Tests\TestCase;
 
@@ -50,6 +51,19 @@ class ConcertPurchaseTest extends TestCase
                 && str_contains($html, '+62 812-3456-7890')
                 && str_contains($html, 'Rp 6.000.000');
         });
+    }
+
+    public function test_booking_still_succeeds_when_the_mail_server_is_down(): void
+    {
+        $this->fakeSupabase();
+        Mail::shouldReceive('to->send')->andThrow(new TransportException('550 Sending disabled'));
+
+        $this->signedIn()
+            ->post(route('concerts.store'), $this->booking())
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('warning');
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/rest/v1/rpc/book_tickets'));
     }
 
     public function test_user_is_told_when_there_are_not_enough_tickets(): void

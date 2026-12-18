@@ -75,4 +75,26 @@ class RegistrationTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('login'));
     }
+
+    public function test_user_is_logged_in_right_away_when_supabase_skips_email_confirmation()
+    {
+        $this->fakeSupabase(['*/auth/v1/signup*' => Http::response($this->supabaseSession())]);
+
+        $this->post(route('register.store'), $this->input())
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('home'))
+            ->assertSessionHas(SupabaseGuard::SESSION_KEY.'.access_token', 'user-access-token');
+    }
+
+    public function test_a_broken_mailer_is_explained_on_the_form()
+    {
+        $this->fakeSupabase(['*/auth/v1/signup*' => Http::response(
+            ['code' => 500, 'error_code' => 'unexpected_failure', 'msg' => 'Error sending confirmation email'],
+            500,
+        )]);
+
+        $this->post(route('register.store'), $this->input())
+            ->assertSessionHasErrors(['email' => 'We could not send the confirmation email, so your account was not created. Please try again later.'])
+            ->assertSessionMissing(SupabaseGuard::SESSION_KEY);
+    }
 }

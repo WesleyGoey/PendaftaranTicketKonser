@@ -18,8 +18,9 @@ class SupabaseAuth
 
     /**
      * @param  array<string, string>  $metadata
+     * @return array<string, mixed>|null sesi jika Supabase tidak mewajibkan konfirmasi email
      */
-    public function signUp(string $email, string $password, array $metadata, string $redirectTo): void
+    public function signUp(string $email, string $password, array $metadata, string $redirectTo): ?array
     {
         $response = $this->send(fn (PendingRequest $http) => $http->post(
             '/auth/v1/signup?'.http_build_query(['redirect_to' => $redirectTo]),
@@ -32,7 +33,18 @@ class SupabaseAuth
             ]);
         }
 
+        // Server email rusak: Supabase membatalkan pendaftaran, jadi jelaskan apa adanya.
+        if ($response->serverError() && str_contains((string) $response->json('msg'), 'email')) {
+            report(new SupabaseException('Supabase could not send the confirmation email.'));
+
+            throw ValidationException::withMessages([
+                'email' => 'We could not send the confirmation email, so your account was not created. Please try again later.',
+            ]);
+        }
+
         $this->ensureAvailable($response);
+
+        return $response->json('access_token') ? $response->json() : null;
     }
 
     /**

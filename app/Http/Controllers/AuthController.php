@@ -32,7 +32,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function register(Request $request): RedirectResponse
+    public function register(Request $request): HttpResponse
     {
         $input = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -41,12 +41,17 @@ class AuthController extends Controller
             'password' => ['required', 'string', Password::default(), 'confirmed'],
         ]);
 
-        $this->supabase->signUp(
+        $session = $this->supabase->signUp(
             Str::lower($input['email']),
             $input['password'],
             ['display_name' => $input['name'], 'phone' => $input['phone']],
             route('login'),
         );
+
+        // "Confirm email" dimatikan di Supabase: tidak ada email, langsung masuk.
+        if ($session) {
+            return $this->startSession($request, $session);
+        }
 
         return redirect()->route('login')->with('status', 'Check your email to confirm your account, then log in.');
     }
@@ -64,11 +69,7 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => trans('auth.failed')]);
         }
 
-        $request->session()->regenerate();
-        $request->session()->put(SupabaseGuard::SESSION_KEY, SupabaseGuard::tokens($session));
-
-        // Halaman login memakai Inertia, tujuannya halaman Blade: muat halaman penuh.
-        return Inertia::location(redirect()->intended(route('home'))->getTargetUrl());
+        return $this->startSession($request, $session);
     }
 
     public function logout(Request $request): RedirectResponse
@@ -81,5 +82,17 @@ class AuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home');
+    }
+
+    /**
+     * @param  array<string, mixed>  $session
+     */
+    private function startSession(Request $request, array $session): HttpResponse
+    {
+        $request->session()->regenerate();
+        $request->session()->put(SupabaseGuard::SESSION_KEY, SupabaseGuard::tokens($session));
+
+        // Halaman login/register memakai Inertia, tujuannya halaman Blade: muat halaman penuh.
+        return Inertia::location(redirect()->intended(route('home'))->getTargetUrl());
     }
 }
