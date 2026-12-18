@@ -12,7 +12,7 @@
 
 </div>
 
-> Personal project · Oct – Nov 2026
+> Personal project · Oct – Dec 2026
 
 ## Overview
 
@@ -20,13 +20,15 @@ Visitors sign up, pick a seat type and quantity for a demo concert, *Bruno Mars 
 
 ## Features
 
-- **Accounts with Supabase Auth**: sign up with email confirmation (custom email template), log in, and log out. Laravel keeps no user passwords
+- **Accounts with Supabase Auth**: sign up, log in, and log out, with a custom confirmation email template. Laravel keeps no user passwords
+- **Instant login when possible**: if email confirmation is off, or the mail server is down and a secret key is set, new users are logged in right after sign-up
 - **Booking**: phone number, seat type, and quantity; booking requires login
 - **Seat types**: Regular (Rp1,000,000), Premium (Rp2,000,000), VIP (Rp3,000,000), and Diamond (Rp4,000,000); the total is price × quantity
 - **No overselling**: a `book_tickets` database function locks the concert row, checks the stock, and creates the booking with an 8-character confirmation code in one transaction
 - **My Tickets**: each user sees only their own bookings, enforced by row-level security
 - **Live ticket count**: Laravel subscribes to Supabase Realtime and forwards changes to the browser with Server-Sent Events
-- **Confirmation email** sent through Purelymail SMTP
+- **Confirmation email** sent through Purelymail SMTP; if sending fails, the booking is still saved in My Tickets
+- **Short status messages** that can be closed and disappear after five seconds
 - **Feature tests** with a faked Supabase for auth, booking, page navigation, and realtime
 - **CI/CD**: every push to `main` runs the tests and builds the assets on GitHub Actions, then deploys to the server over SSH
 
