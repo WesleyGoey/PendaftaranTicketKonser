@@ -31,6 +31,8 @@ return [
     'supabase' => [
         'url' => env('SUPABASE_URL'),
         'key' => env('SUPABASE_KEY'),
+        // Hanya untuk server: dipakai saat Supabase gagal mengirim email konfirmasi.
+        'secret' => env('SUPABASE_SECRET_KEY'),
         // Lama satu koneksi /events sebelum browser menyambung ulang.
         'events_seconds' => env('SUPABASE_EVENTS_SECONDS', 25),
     ],

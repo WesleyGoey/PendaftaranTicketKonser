@@ -97,4 +97,53 @@ class RegistrationTest extends TestCase
             ->assertSessionHasErrors(['email' => 'We could not send the confirmation email, so your account was not created. Please try again later.'])
             ->assertSessionMissing(SupabaseGuard::SESSION_KEY);
     }
+
+    private function brokenMailer(array $overrides = []): void
+    {
+        config(['services.supabase.secret' => 'sb_secret_test']);
+        $this->fakeSupabase($overrides + ['*/auth/v1/signup*' => Http::response(
+            ['code' => 500, 'error_code' => 'unexpected_failure', 'msg' => 'Error sending confirmation email'],
+            500,
+        )]);
+    }
+
+    public function test_user_gets_in_without_confirmation_when_the_mailer_is_broken()
+    {
+        $this->brokenMailer(['*/auth/v1/admin/users' => Http::response(['id' => self::USER_ID])]);
+
+        $this->post(route('register.store'), $this->input())
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('warning', 'Our email service is having trouble, so you are logged in without confirming your email.')
+            ->assertSessionHas(SupabaseGuard::SESSION_KEY.'.access_token', 'user-access-token');
+
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/auth/v1/admin/users')
+            && $request->header('apikey') === ['sb_secret_test']
+            && $request['email'] === 'test@example.com'
+            && $request['email_confirm'] === true
+            && $request['user_metadata'] === ['display_name' => 'Test User', 'phone' => '+62 812-3456-7890']);
+    }
+
+    public function test_an_existing_email_cannot_be_taken_over_while_the_mailer_is_broken()
+    {
+        $this->brokenMailer(['*/auth/v1/admin/users' => Http::response(
+            ['code' => 422, 'error_code' => 'email_exists', 'msg' => 'A user with this email address has already been registered'],
+            422,
+        )]);
+
+        $this->post(route('register.store'), $this->input())
+            ->assertSessionHasErrors(['email' => 'A user with this email address has already been registered'])
+            ->assertSessionMissing(SupabaseGuard::SESSION_KEY);
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/auth/v1/token'));
+    }
+
+    public function test_other_server_errors_never_skip_email_confirmation()
+    {
+        config(['services.supabase.secret' => 'sb_secret_test']);
+        $this->fakeSupabase(['*/auth/v1/signup*' => Http::response(['msg' => 'Database error finding user by email'], 500)]);
+
+        $this->post(route('register.store'), $this->input())->assertSessionHasErrors('email');
+
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), '/admin/'));
+    }
 }

@@ -63,6 +63,8 @@ In `.env`, add your Supabase project and, to send real emails, your Purelymail m
 ```env
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_KEY=<publishable or anon key, not the secret key>
+# Optional, server only: lets people sign up while the mail server is down
+SUPABASE_SECRET_KEY=<secret key>
 
 MAIL_USERNAME=you@your-domain.com
 MAIL_PASSWORD=your-mailbox-password

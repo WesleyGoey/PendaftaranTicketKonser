@@ -48,8 +48,12 @@ class AuthController extends Controller
             route('login'),
         );
 
-        // "Confirm email" dimatikan di Supabase: tidak ada email, langsung masuk.
+        // Langsung masuk: konfirmasi email dimatikan, atau server email sedang gangguan.
         if ($session) {
+            if ($session['mail_down'] ?? false) {
+                $request->session()->flash('warning', 'Our email service is having trouble, so you are logged in without confirming your email.');
+            }
+
             return $this->startSession($request, $session);
         }
 

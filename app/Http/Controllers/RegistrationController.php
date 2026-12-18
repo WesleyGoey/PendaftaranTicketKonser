@@ -71,7 +71,7 @@ class RegistrationController extends Controller
 
             return redirect()->back()->with(
                 'warning',
-                'Your booking was saved, but we could not send the confirmation email. You can find your booking code in My Tickets.'
+                'Our email service is having trouble, so we could not send the confirmation email. Your booking is saved, and you can check your booking code in My Tickets.'
             );
         }
 

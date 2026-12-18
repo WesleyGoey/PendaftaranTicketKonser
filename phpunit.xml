@@ -21,6 +21,7 @@
         <env name="APP_ENV" value="testing"/>
         <env name="SUPABASE_URL" value="https://example.supabase.test"/>
         <env name="SUPABASE_KEY" value="test-publishable-key"/>
+        <env name="SUPABASE_SECRET_KEY" value=""/>
         <env name="SUPABASE_EVENTS_SECONDS" value="0"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
