@@ -42,7 +42,7 @@ class SupabaseAuth
             }
 
             throw ValidationException::withMessages([
-                'email' => 'We could not send the confirmation email, so your account was not created. Please try again later.',
+                'email' => 'Email is down. Please try again later.',
             ]);
         }
 

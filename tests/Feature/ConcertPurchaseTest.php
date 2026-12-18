@@ -30,7 +30,8 @@ class ConcertPurchaseTest extends TestCase
         $this->signedIn()->from(route('home'))
             ->post(route('concerts.store'), $this->booking(['email' => 'victim@example.com', 'total_price' => 1]))
             ->assertRedirect(route('home'))
-            ->assertSessionHas('success', 'Please check your email to find your booking code.');
+            ->assertSessionHas('success', 'Ticket booked. Check your email for the code.')
+            ->assertSessionHas('booked');
 
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/rest/v1/rpc/book_tickets')
             && $request->hasHeader('Authorization', 'Bearer user-access-token')
@@ -61,7 +62,8 @@ class ConcertPurchaseTest extends TestCase
         $this->signedIn()
             ->post(route('concerts.store'), $this->booking())
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('warning');
+            ->assertSessionHas('warning')
+            ->assertSessionHas('booked');
 
         Http::assertSent(fn ($request) => str_contains($request->url(), '/rest/v1/rpc/book_tickets'));
     }

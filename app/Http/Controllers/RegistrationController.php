@@ -69,13 +69,13 @@ class RegistrationController extends Controller
         } catch (SupabaseException|TransportExceptionInterface $exception) {
             report($exception);
 
-            return redirect()->back()->with(
+            return redirect()->back()->with('booked', true)->with(
                 'warning',
-                'Our email service is having trouble, so we could not send the confirmation email. Your booking is saved, and you can check your booking code in My Tickets.'
+                'Email is down, but your ticket is saved.'
             );
         }
 
-        return redirect()->back()->with('success', 'Please check your email to find your booking code.');
+        return redirect()->back()->with('booked', true)->with('success', 'Ticket booked. Check your email for the code.');
     }
 
     private function token(Request $request): string

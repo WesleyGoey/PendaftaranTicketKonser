@@ -51,13 +51,13 @@ class AuthController extends Controller
         // Langsung masuk: konfirmasi email dimatikan, atau server email sedang gangguan.
         if ($session) {
             if ($session['mail_down'] ?? false) {
-                $request->session()->flash('warning', 'Our email service is having trouble, so you are logged in without confirming your email.');
+                $request->session()->flash('warning', 'Email is down, so we logged you in.');
             }
 
             return $this->startSession($request, $session);
         }
 
-        return redirect()->route('login')->with('status', 'Check your email to confirm your account, then log in.');
+        return redirect()->route('login')->with('status', 'Check your email to confirm, then log in.');
     }
 
     public function login(Request $request): HttpResponse

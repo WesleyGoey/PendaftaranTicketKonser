@@ -39,7 +39,7 @@ class RegistrationTest extends TestCase
 
         $this->post(route('register.store'), $this->input())
             ->assertRedirect(route('login'))
-            ->assertSessionHas('status', 'Check your email to confirm your account, then log in.')
+            ->assertSessionHas('status', 'Check your email to confirm, then log in.')
             ->assertSessionMissing(SupabaseGuard::SESSION_KEY);
 
         Http::assertSent(fn ($request) => str_contains($request->url(), '/auth/v1/signup?redirect_to=')
@@ -94,7 +94,7 @@ class RegistrationTest extends TestCase
         )]);
 
         $this->post(route('register.store'), $this->input())
-            ->assertSessionHasErrors(['email' => 'We could not send the confirmation email, so your account was not created. Please try again later.'])
+            ->assertSessionHasErrors(['email' => 'Email is down. Please try again later.'])
             ->assertSessionMissing(SupabaseGuard::SESSION_KEY);
     }
 
@@ -113,7 +113,7 @@ class RegistrationTest extends TestCase
 
         $this->post(route('register.store'), $this->input())
             ->assertRedirect(route('home'))
-            ->assertSessionHas('warning', 'Our email service is having trouble, so you are logged in without confirming your email.')
+            ->assertSessionHas('warning', 'Email is down, so we logged you in.')
             ->assertSessionHas(SupabaseGuard::SESSION_KEY.'.access_token', 'user-access-token');
 
         Http::assertSent(fn ($request) => str_ends_with($request->url(), '/auth/v1/admin/users')
@@ -121,6 +121,10 @@ class RegistrationTest extends TestCase
             && $request['email'] === 'test@example.com'
             && $request['email_confirm'] === true
             && $request['user_metadata'] === ['display_name' => 'Test User', 'phone' => '+62 812-3456-7890']);
+
+        $this->get(route('home'))
+            ->assertSee('Email is down, so we logged you in.')
+            ->assertDontSee('View My Tickets');
     }
 
     public function test_an_existing_email_cannot_be_taken_over_while_the_mailer_is_broken()
